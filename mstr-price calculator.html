@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MSTR Implied Price Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0c0c0d; --ink:#f2ede2; --orange:#f7931a; --ink-dim:#6f6a60;
+    --line:rgba(242,237,226,0.10);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Mono',monospace;}
+  body{padding:32px 18px 56px;}
+  .wrap{max-width:640px;margin:0 auto;}
+
+  .eyebrow{font-size:11px;letter-spacing:.2em;color:var(--orange);font-weight:600;text-transform:uppercase;}
+  h1{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:24px;margin:10px 0 4px;letter-spacing:-0.01em;}
+  .sub{color:var(--ink-dim);font-size:13px;margin-bottom:30px;line-height:1.6;}
+  .cn{color:var(--ink-dim);font-weight:400;}
+
+  .hero{text-align:left;margin-bottom:24px;padding-bottom:22px;border-bottom:1px solid var(--line);}
+  .hero .k{font-size:11px;letter-spacing:.14em;color:var(--ink-dim);text-transform:uppercase;margin-bottom:8px;}
+  .hero .v{font-family:'Space Grotesk',sans-serif;font-size:54px;font-weight:700;color:var(--orange);line-height:1;letter-spacing:-0.01em;}
+  .hero .rets{display:flex;gap:22px;margin-top:14px;flex-wrap:wrap;}
+  .hero .rets .r{font-size:12.5px;}
+  .hero .rets .r span{color:var(--ink-dim);margin-right:6px;}
+  .hero .rets .r b{font-weight:600;}
+  .pos{color:var(--orange);} .neg{color:var(--ink-dim);}
+
+  h2{font-family:'Space Grotesk',sans-serif;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);margin:0 0 16px;font-weight:600;}
+  h2 .cn{text-transform:none;letter-spacing:0;font-size:11px;}
+  section{margin-bottom:30px;}
+
+  .lever{margin-bottom:20px;}
+  .lever label{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--ink);margin-bottom:8px;}
+  .lever label .name .cn{color:var(--ink-dim);font-size:11px;margin-left:6px;}
+  .lever label b{font-family:'Space Grotesk',sans-serif;color:var(--orange);font-size:15px;font-weight:600;white-space:nowrap;}
+  input[type="range"]{width:100%;-webkit-appearance:none;appearance:none;height:2px;background:var(--line);border-radius:2px;outline:none;}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--orange);cursor:pointer;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--orange);}
+  input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--orange);cursor:pointer;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--orange);}
+
+  .field-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;gap:12px;}
+  .field-row:last-child{border-bottom:none;}
+  .field-row label{color:var(--ink);}
+  .field-row label .cn{color:var(--ink-dim);font-size:11px;display:block;margin-top:2px;}
+  .field-row input{width:150px;text-align:right;background:transparent;border:none;color:var(--ink);font-family:'IBM Plex Mono',monospace;font-size:13px;outline:none;border-bottom:1px solid transparent;flex-shrink:0;}
+  .field-row input:focus{border-bottom:1px solid var(--orange);}
+
+  .toggle-btn{background:none;border:1px solid var(--line);color:var(--ink-dim);font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.06em;padding:7px 12px;border-radius:20px;cursor:pointer;margin-bottom:16px;}
+  .toggle-btn:hover{border-color:var(--orange);color:var(--orange);}
+  #advanced{display:none;}
+  #advanced.open{display:block;}
+
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+  .stat{background:var(--bg);padding:14px 16px;}
+  .stat .k{font-size:10.5px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;}
+  .stat .v{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:16.5px;}
+  .stat .f{font-size:9.5px;color:var(--ink-dim);margin-top:5px;font-style:italic;line-height:1.4;}
+
+  .trail{font-size:12.5px;color:var(--ink-dim);line-height:2.1;}
+  .trail .n{color:var(--ink);}
+  .trail .o{color:var(--orange);}
+  .trail .step-label{color:var(--ink-dim);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;margin:12px 0 4px;}
+  .trail .step-label:first-child{margin-top:0;}
+
+  table{width:100%;border-collapse:collapse;font-size:11.5px;}
+  th,td{padding:7px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;}
+  th{color:var(--ink-dim);font-weight:600;text-transform:uppercase;font-size:9.5px;letter-spacing:.04em;}
+  td:first-child,th:first-child{text-align:left;color:var(--ink-dim);}
+  .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;padding:2px;}
+  .cur-col{color:var(--orange);}
+
+  footer{margin-top:36px;font-size:11px;color:var(--ink-dim);text-align:center;line-height:1.6;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">MSTR Valuation Model</div>
+  <h1>Implied Price Calculator</h1>
+  <div class="sub">8 core drivers → adjusted NAV → mNAV → implied price. Every number traceable.<br><span class="cn">8 個核心變數 → 調整後淨值 → mNAV → 隱含股價，每個數字都可回溯查看</span></div>
+
+  <div class="hero">
+    <div class="k">MSTR Implied Price <span class="cn">隱含股價</span></div>
+    <div class="v" id="impliedPrice">$0.00</div>
+    <div class="rets">
+      <div class="r"><span>Current MSTR <span class="cn">目前股價</span></span><b id="curPrice">--</b></div>
+      <div class="r"><span>Upside / Downside <span class="cn">上漲／下跌空間</span></span><b id="upside">--</b></div>
+    </div>
+  </div>
+
+  <section>
+    <h2>Core Value Drivers <span class="cn">核心變數（滑桿）</span></h2>
+    <div class="lever">
+      <label><span class="name">1. BTC Price <span class="cn">BTC 價格</span></span> <b id="lbl-btc">$153,000</b></label>
+      <input type="range" id="btcPrice" min="30000" max="500000" step="1000" value="153000">
+    </div>
+    <div class="lever">
+      <label><span class="name">2. Target mNAV <span class="cn">目標 mNAV 倍數</span></span> <b id="lbl-mnav">1.250×</b></label>
+      <input type="range" id="targetMnav" min="0.3" max="3.5" step="0.005" value="1.25">
+    </div>
+  </section>
+
+  <button class="toggle-btn" id="toggleAdv">+ Show core fundamentals 顯示公司基本資料</button>
+
+  <div id="advanced">
+    <section>
+      <h2>Core Value Drivers <span class="cn">核心變數（數值）</span></h2>
+      <div class="field-row"><label>3. BTC Holdings<span class="cn">BTC 持有量</span></label><input type="number" id="btcHoldings" value="842138"></div>
+      <div class="field-row"><label>4. Fully Diluted Shares<span class="cn">完全稀釋流通股數</span></label><input type="number" id="shares" value="401300000"></div>
+      <div class="field-row"><label>5. Debt<span class="cn">總負債</span></label><input type="number" id="debt" value="6700000000"></div>
+      <div class="field-row"><label>6. Preferred Stock<span class="cn">優先股總價值</span></label><input type="number" id="preferred" value="15400000000"></div>
+      <div class="field-row"><label>7. Cash / USD Reserve<span class="cn">現金／美元儲備</span></label><input type="number" id="cash" value="2400000000"></div>
+    </section>
+    <section>
+      <h2>Time Horizon <span class="cn">時間與稀釋假設</span></h2>
+      <div class="field-row"><label>Years<span class="cn">年數</span></label><input type="number" id="years" value="1" step="0.5"></div>
+      <div class="field-row"><label>Expected Annual Dilution<span class="cn">預期年化稀釋率</span></label><input type="number" id="dilution" value="15" step="0.5">%</div>
+      <div class="field-row"><label>Current MSTR Price<span class="cn">目前 MSTR 股價</span></label><input type="number" id="mstrPrice" value="96.95" step="0.01"></div>
+    </section>
+  </div>
+
+  <section>
+    <h2>Results <span class="cn">計算結果</span></h2>
+    <div class="stats">
+      <div class="stat"><div class="k">BTC NAV <span class="cn">BTC 淨值</span></div><div class="v" id="out-btcnav">--</div><div class="f">= BTC Holdings × BTC Price</div></div>
+      <div class="stat"><div class="k">Adjusted NAV <span class="cn">調整後淨值</span></div><div class="v" id="out-adjnav">--</div><div class="f">= BTC NAV + Cash − Debt − Preferred</div></div>
+      <div class="stat"><div class="k">BTC / Share <span class="cn">每股 BTC</span></div><div class="v" id="out-bps">--</div><div class="f">= BTC Holdings / Fully Diluted Shares</div></div>
+      <div class="stat"><div class="k">Fully Diluted Shares <span class="cn">未來稀釋股數</span></div><div class="v" id="out-fshares">--</div><div class="f">= Shares × (1+Dilution)^Years</div></div>
+      <div class="stat"><div class="k">Current mNAV <span class="cn">目前 mNAV</span></div><div class="v" id="out-mnav">--</div><div class="f">= Market Cap / BTC NAV</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Calculation Trail <span class="cn">換算過程（逐步透明）</span></h2>
+    <div class="trail" id="trail"></div>
+  </section>
+
+  <section>
+    <h2>BTC Price × mNAV Sensitivity <span class="cn">BTC 價格與 mNAV 敏感度</span></h2>
+    <div class="table-scroll">
+      <table id="sensTable"></table>
+    </div>
+  </section>
+
+  <footer>Scenario modeling tool only, not investment advice.<br>7-variable core model — BTC/Shares/Debt/Preferred/Cash/mNAV.<br><span class="cn">僅為情境試算工具，非投資建議</span></footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('en-US',{maximumFractionDigits:0});
+const fmt2 = n => n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtB = n => '$'+(n/1e9).toFixed(2)+'B';
+const pct = n => (n>=0?'+':'')+(n*100).toFixed(1)+'%';
+
+$('toggleAdv').addEventListener('click', ()=>{
+  const adv = $('advanced');
+  adv.classList.toggle('open');
+  $('toggleAdv').innerHTML = adv.classList.contains('open')
+    ? '− Hide core fundamentals <span class="cn">隱藏公司基本資料</span>'
+    : '+ Show core fundamentals <span class="cn">顯示公司基本資料</span>';
+});
+
+// ---------- CENTRAL CALCULATION ----------
+function calc(i){
+  const btcNav = i.btcHoldings * i.btcPrice;
+  const adjNav = btcNav + i.cash - i.debt - i.preferred;
+
+  const bps = i.shares > 0 ? i.btcHoldings / i.shares : 0;
+  const futureShares = i.shares * Math.pow(1 + i.dilution, i.years);
+  const futureBtcHoldings = bps * futureShares;
+  const futureBtcNav = futureBtcHoldings * i.btcPrice;
+  const futureAdjNav = futureBtcNav + i.cash - i.debt - i.preferred;
+
+  const targetEquityValue = futureAdjNav * i.targetMnav;
+  const impliedPrice = futureShares > 0 ? targetEquityValue / futureShares : 0;
+
+  const marketCap = i.mstrPrice * i.shares;
+  const currentMnav = btcNav > 0 ? marketCap / btcNav : 0;
+
+  return {btcNav, adjNav, bps, futureShares, futureBtcHoldings, futureBtcNav,
+    futureAdjNav, targetEquityValue, impliedPrice, marketCap, currentMnav};
+}
+
+function getInputs(){
+  return {
+    btcPrice: parseFloat($('btcPrice').value)||0,
+    btcHoldings: parseFloat($('btcHoldings').value)||0,
+    shares: parseFloat($('shares').value)||0,
+    debt: parseFloat($('debt').value)||0,
+    preferred: parseFloat($('preferred').value)||0,
+    cash: parseFloat($('cash').value)||0,
+    targetMnav: parseFloat($('targetMnav').value)||0,
+    years: parseFloat($('years').value)||0,
+    dilution: (parseFloat($('dilution').value)||0)/100,
+    mstrPrice: parseFloat($('mstrPrice').value)||0
+  };
+}
+
+function render(){
+  const i = getInputs();
+  const r = calc(i);
+
+  $('lbl-btc').textContent = '$'+fmt(i.btcPrice);
+  $('lbl-mnav').textContent = i.targetMnav.toFixed(3)+'×';
+
+  $('impliedPrice').textContent = '$'+fmt2(r.impliedPrice);
+  $('curPrice').textContent = '$'+fmt2(i.mstrPrice);
+  const up = i.mstrPrice>0 ? (r.impliedPrice/i.mstrPrice - 1) : 0;
+  $('upside').textContent = pct(up);
+  $('upside').className = up>=0?'pos':'neg';
+
+  $('out-btcnav').textContent = fmtB(r.btcNav);
+  $('out-adjnav').textContent = fmtB(r.adjNav);
+  $('out-bps').textContent = r.bps.toFixed(8)+' BTC';
+  $('out-fshares').textContent = fmt(r.futureShares);
+  $('out-mnav').textContent = r.currentMnav.toFixed(2)+'×';
+
+  $('trail').innerHTML = `
+    <div class="step-label">Current NAV 目前淨值</div>
+    <div><span class="n">${fmt(i.btcHoldings)}</span> BTC <span class="o">×</span> <span class="n">$${fmt(i.btcPrice)}</span> <span class="o">=</span> <span class="n">${fmtB(r.btcNav)}</span> BTC NAV</div>
+    <div><span class="n">${fmtB(r.btcNav)}</span> <span class="o">+</span> <span class="n">${fmtB(i.cash)}</span> cash <span class="o">−</span> <span class="n">${fmtB(i.debt)}</span> debt <span class="o">−</span> <span class="n">${fmtB(i.preferred)}</span> preferred <span class="o">=</span> <span class="n">${fmtB(r.adjNav)}</span> Adjusted NAV</div>
+
+    <div class="step-label">Future Shares (${i.years} yr, dilution only) 未來股數（僅稀釋）</div>
+    <div><span class="n">${fmt(i.shares)}</span> shares <span class="o">×</span> (1+${(i.dilution*100).toFixed(1)}%)<sup>${i.years}</sup> <span class="o">=</span> <span class="n">${fmt(r.futureShares)}</span> future shares</div>
+    <div><span class="n">${r.bps.toFixed(8)}</span> BTC/share <span class="o">×</span> <span class="n">${fmt(r.futureShares)}</span> <span class="o">=</span> <span class="n">${fmt(r.futureBtcHoldings)}</span> future BTC holdings</div>
+    <div><span class="n">${fmt(r.futureBtcHoldings)}</span> BTC <span class="o">×</span> <span class="n">$${fmt(i.btcPrice)}</span> <span class="o">=</span> <span class="n">${fmtB(r.futureBtcNav)}</span> future BTC NAV</div>
+    <div><span class="n">${fmtB(r.futureBtcNav)}</span> <span class="o">+</span> cash <span class="o">−</span> debt <span class="o">−</span> preferred <span class="o">=</span> <span class="n">${fmtB(r.futureAdjNav)}</span> future Adjusted NAV</div>
+
+    <div class="step-label">Implied Price 隱含股價</div>
+    <div><span class="n">${fmtB(r.futureAdjNav)}</span> <span class="o">×</span> <span class="n">${i.targetMnav.toFixed(3)}×</span> <span class="o">=</span> <span class="n">${fmtB(r.targetEquityValue)}</span> target equity value</div>
+    <div><span class="n">${fmtB(r.targetEquityValue)}</span> <span class="o">÷</span> <span class="n">${fmt(r.futureShares)}</span> shares <span class="o">=</span> <span class="n">$${fmt2(r.impliedPrice)}</span> <span class="o">implied MSTR price</span></div>
+  `;
+
+  renderSensitivity(i);
+}
+
+// ---------- SENSITIVITY TABLE ----------
+const btcRows = [50000,75000,100000,125000,150000,175000,200000,250000,300000,400000,500000];
+const mnavCols = [0.5,0.75,1,1.25,1.5,2,2.5,3];
+function renderSensitivity(i){
+  let html = '<tr><th>BTC Price</th>'+mnavCols.map(m=>`<th>${m}×</th>`).join('')+'</tr>';
+  btcRows.forEach(btc=>{
+    let cells = mnavCols.map(m=>{
+      const r = calc(Object.assign({}, i, {btcPrice:btc, targetMnav:m}));
+      const isCur = Math.abs(m - i.targetMnav) < 0.01;
+      return `<td class="${isCur?'cur-col':''}">${fmt2(r.impliedPrice)}</td>`;
+    });
+    const isNear = Math.abs(btc - i.btcPrice) < 15000;
+    html += `<tr style="${isNear?'background:rgba(247,147,26,0.06)':''}"><td>$${fmt(btc)}</td>${cells.join('')}</tr>`;
+  });
+  $('sensTable').innerHTML = html;
+}
+
+['btcPrice','targetMnav','btcHoldings','shares','debt','preferred','cash','years','dilution','mstrPrice'].forEach(id=>{
+  $(id).addEventListener('input', render);
+});
+
+render();
+</script>
+</body>
+</html>
